@@ -1,23 +1,46 @@
 'use client';
 
-import { Auth } from '@supabase/auth-ui-react';
-import { ThemeSupa } from '@supabase/auth-ui-shared';
-import { supabase } from '@/lib/supabase';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { useApp } from '@/lib/app-context';
-import { PawPrint, ArrowLeft } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { PawPrint, ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const router = useRouter();
-  const { user } = useApp();
 
-  useEffect(() => {
-    if (user) {
-      router.push('/home');
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!email || !password) {
+      setError('Email e senha são obrigatórios');
+      return;
     }
-  }, [user, router]);
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        setError(error.message);
+      } else {
+        router.push('/home');
+      }
+    } catch (err) {
+      setError('Erro inesperado. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden">
@@ -63,75 +86,65 @@ export default function LoginPage() {
             Entre no CaduPet para cuidar do seu pet
           </p>
 
-          {/* Auth UI */}
-          <Auth
-            supabaseClient={supabase}
-            view="sign_in"
-            appearance={{
-              theme: ThemeSupa,
-              variables: {
-                default: {
-                  colors: {
-                    brand: '#059669',
-                    brandAccent: '#0d9488',
-                    inputBackground: 'rgba(255, 255, 255, 0.1)',
-                    inputBorder: 'rgba(255, 255, 255, 0.2)',
-                    inputBorderFocus: '#059669',
-                    inputBorderHover: '#059669',
-                    inputLabelText: '#ffffff',
-                    inputPlaceholder: '#cccccc',
-                    inputText: '#ffffff',
-                  },
-                  space: {
-                    inputPadding: '12px',
-                  },
-                  borderWidths: {
-                    buttonBorderWidth: '2px',
-                    inputBorderWidth: '1px',
-                  },
-                  radii: {
-                    borderRadiusButton: '8px',
-                    buttonBorderRadius: '8px',
-                    inputBorderRadius: '8px',
-                  },
-                },
-              },
-              className: {
-                container: 'space-y-4',
-                button: 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 text-lg py-6 font-semibold rounded-lg',
-                input: 'bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-emerald-500 rounded-lg',
-                label: 'text-white',
-                message: 'text-red-300',
-              },
-            }}
-            providers={[]}
-            redirectTo={`${window.location.origin}/home`}
-            onlyThirdPartyProviders={false}
-            localization={{
-              variables: {
-                sign_in: {
-                  email_label: 'Email',
-                  password_label: 'Senha',
-                  button_label: 'Entrar',
-                  loading_button_label: 'Entrando...',
-                  link_text: 'Não tem uma conta? Cadastre-se',
-                  email_input_placeholder: 'seu@email.com',
-                  password_input_placeholder: '••••••••',
-                },
-                sign_up: {
-                  email_label: 'Email',
-                  password_label: 'Senha',
-                  button_label: 'Criar Conta',
-                  loading_button_label: 'Criando conta...',
-                  link_text: 'Já tem uma conta? Faça login',
-                  email_input_placeholder: 'seu@email.com',
-                  password_input_placeholder: '••••••••',
-                },
-              },
-            }}
-          />
+          {/* Formulário */}
+          <form onSubmit={handleLogin} className="space-y-6">
+            {/* Campo Email */}
+            <div>
+              <label htmlFor="email" className="block text-white font-medium mb-2">
+                Email
+              </label>
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500"
+                placeholder="seu@email.com"
+                required
+              />
+            </div>
 
-          {/* Link para Cadastro */}
+            {/* Campo Senha */}
+            <div>
+              <label htmlFor="password" className="block text-white font-medium mb-2">
+                Senha
+              </label>
+              <input
+                type="password"
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            {/* Mensagem de Erro */}
+            {error && (
+              <div className="text-red-300 text-center bg-red-500/20 border border-red-500/30 rounded-lg p-3">
+                {error}
+              </div>
+            )}
+
+            {/* Botão Entrar */}
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 text-lg py-6 font-semibold rounded-lg"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Entrando...
+                </>
+              ) : (
+                'Entrar'
+              )}
+            </Button>
+          </form>
+
+          {/* Botão Criar Conta */}
           <div className="text-center mt-6">
             <p className="text-gray-300">
               Não tem uma conta?{' '}
@@ -139,7 +152,7 @@ export default function LoginPage() {
                 onClick={() => router.push('/signup')}
                 className="text-emerald-300 hover:text-emerald-200 font-semibold transition-colors"
               >
-                Cadastre-se
+                Criar conta
               </button>
             </p>
           </div>

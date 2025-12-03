@@ -2,61 +2,54 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { PawPrint, Mail, Lock, ArrowLeft, User } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { toast } from 'sonner';
+import { PawPrint, ArrowLeft, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
-export default function SignupPage() {
-  const router = useRouter();
-  const [name, setName] = useState('');
+export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const router = useRouter();
 
-  const handleSignup = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    setSuccess(false);
+
+    if (!email || !password || !confirmPassword) {
+      setError('Todos os campos são obrigatórios');
+      return;
+    }
 
     if (password !== confirmPassword) {
-      toast.error('As senhas não coincidem');
+      setError('As senhas não coincidem');
       return;
     }
 
-    if (password.length < 6) {
-      toast.error('A senha deve ter pelo menos 6 caracteres');
-      return;
-    }
-
-    setIsLoading(true);
+    setLoading(true);
 
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          data: {
-            name: name,
-          }
-        }
       });
 
       if (error) {
-        toast.error(error.message);
-        return;
+        setError(error.message);
+      } else {
+        setSuccess(true);
+        setTimeout(() => {
+          router.push('/login');
+        }, 2000);
       }
-
-      if (data.user) {
-        toast.success('Conta criada com sucesso! Verifique seu email para confirmar.');
-        // Após signup, redirecionar para onboarding
-        router.push('/onboarding');
-      }
-    } catch (error) {
-      toast.error('Erro ao criar conta. Tente novamente.');
+    } catch (err) {
+      setError('Erro inesperado. Tente novamente.');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
@@ -104,111 +97,89 @@ export default function SignupPage() {
             Junte-se ao CaduPet e cuide do seu pet
           </p>
 
+          {/* Mensagem de Sucesso */}
+          {success && (
+            <div className="text-green-300 text-center bg-green-500/20 border border-green-500/30 rounded-lg p-3 mb-6">
+              Conta criada com sucesso! Faça login.
+            </div>
+          )}
+
           {/* Formulário */}
-          <form onSubmit={handleSignup} className="space-y-6">
-            {/* Nome */}
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-white">
-                Nome Completo
-              </Label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <Input
-                  id="name"
-                  type="text"
-                  placeholder="Seu nome completo"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-emerald-500"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-
-            {/* Email */}
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-white">
+          <form onSubmit={handleRegister} className="space-y-6">
+            {/* Campo Email */}
+            <div>
+              <label htmlFor="email" className="block text-white font-medium mb-2">
                 Email
-              </Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="seu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-emerald-500"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
+              </label>
+              <input
+                type="email"
+                id="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500"
+                placeholder="seu@email.com"
+                required
+              />
             </div>
 
-            {/* Senha */}
-            <div className="space-y-2">
-              <Label htmlFor="password" className="text-white">
+            {/* Campo Senha */}
+            <div>
+              <label htmlFor="password" className="block text-white font-medium mb-2">
                 Senha
-              </Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-emerald-500"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
+              </label>
+              <input
+                type="password"
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500"
+                placeholder="••••••••"
+                required
+              />
             </div>
 
-            {/* Confirmar Senha */}
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-white">
+            {/* Campo Confirmar Senha */}
+            <div>
+              <label htmlFor="confirmPassword" className="block text-white font-medium mb-2">
                 Confirmar Senha
-              </Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:border-emerald-500"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
+              </label>
+              <input
+                type="password"
+                id="confirmPassword"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-emerald-500"
+                placeholder="••••••••"
+                required
+              />
             </div>
+
+            {/* Mensagem de Erro */}
+            {error && (
+              <div className="text-red-300 text-center bg-red-500/20 border border-red-500/30 rounded-lg p-3">
+                {error}
+              </div>
+            )}
 
             {/* Botão Cadastrar */}
             <Button
               type="submit"
-              size="lg"
-              className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 text-lg py-6 font-semibold"
-              disabled={isLoading}
+              disabled={loading || success}
+              className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl hover:shadow-emerald-500/50 transition-all duration-300 text-lg py-6 font-semibold rounded-lg"
             >
-              {isLoading ? 'Criando conta...' : 'Criar Conta'}
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Cadastrando...
+                </>
+              ) : (
+                'Cadastrar'
+              )}
             </Button>
           </form>
 
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/20"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-transparent text-gray-300">ou</span>
-            </div>
-          </div>
-
           {/* Link para Login */}
-          <div className="text-center">
+          <div className="text-center mt-6">
             <p className="text-gray-300">
               Já tem uma conta?{' '}
               <button
